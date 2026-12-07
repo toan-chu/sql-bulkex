@@ -1,4 +1,4 @@
-# BulkEx field names - Chairman's English names (2026-10-19).
+# BulkEx field names - English names chosen by the user (2026-10-19).
 # key: database column (same on every machine). en: English name; the page shows it in Title Case
 # without underscores (hs -> HS). group: where it sits in the field lists. essential: in the default column set.
 # A column whose meaning differs between Export and Import can take  en: {export: ..., import: ...}

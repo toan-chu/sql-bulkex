@@ -7,8 +7,5 @@ exports/
 .pytest_cache/
 .agents/
 .codex/
-memory/
 handoff/docs/*.docx
 handoff/shots/*.gif
-# retired files waiting for the Chairman to delete them (may contain machine config)
-handoff/archive/

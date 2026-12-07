@@ -11,11 +11,54 @@
 >
 > 📘 **Người dùng:** bấm nút **Hướng dẫn** trên trang BulkEx để mở `Help.html` — bản hướng dẫn tiếng Việt, có ô tìm tên trường.
 
-**Mục lục:** [Hướng dẫn người dùng](#-hướng-dẫn-người-dùng) · [Detail và Summary khác gì](#-detail-và-summary-khác-gì) · [Bảng tra tên trường](#-bảng-tra-tên-trường) · [Câu hỏi thường gặp](#-câu-hỏi-thường-gặp) · [Phần cho admin](#-phần-cho-admin)
+**Mục lục:** [Ai làm gì](#-ai-làm-gì) · [Luồng chạy](#-luồng-chạy) · [Cài đặt](#-cài-đặt) · [Dùng thế nào](#-dùng-thế-nào) · [Detail và Summary](#detail-và-summary-khác-gì) · [Bảng tra tên trường](#bảng-tra-tên-trường) · [Hỏng thì làm gì](#-hỏng-thì-làm-gì) · [Phần cho admin](#️-phần-cho-admin)
 
 ---
 
-## 👩‍💼 Hướng dẫn người dùng
+## 🎯 Ai làm gì
+
+| Vai trò | Việc | Cần biết code? |
+|---|---|---|
+| 👩‍💼 Người dùng (Sales / MKT…) | Mở `BulkEx.html`, chọn điều kiện, bấm nút, mở file kết quả | Không |
+| 👨‍💻 Admin (người giữ máy có database) | Nháy đúp `CAI-DAT.bat` một lần, giữ máy bật | Không |
+| 🖥️ Runner (chạy nền mỗi 2 phút) | Quét bảng, đọc yêu cầu, chạy truy vấn an toàn, ghi file Excel / CSV | — |
+
+---
+
+## 🔄 Luồng chạy
+
+```text
+Người dùng (máy nào cũng được)          Thư mục chung (OneDrive)            Máy có database
+------------------------------          ------------------------            ---------------
+mở BulkEx.html  ── đọc ──────────────▶  _system/catalog.js   ◀── ghi ──  runner: quét mọi database,
+  chọn tháng / bộ lọc / cột                                              nhận bảng Export/Import theo bộ cột,
+  bấm "Get the file" ── ghi ─────────▶  input/<yêu cầu>.json ── đọc ──▶  dịch yêu cầu thành SQL (chỉ đọc,
+                                                                          giới hạn thời gian + số dòng)
+  Recent requests (Done / Failed) ◀──  _system/status.js    ◀── ghi ──  dựng lại mỗi lượt từ
+                                                                          _system/done + _system/failed
+  Open file ─────────────────────────▶ output/<file>.xlsx|csv ◀── ghi ──
+```
+
+---
+
+## 🚀 Cài đặt
+
+Phần này cho admin, làm một lần trên máy có database. Người dùng không cần cài gì: xem [Dùng thế nào](#-dùng-thế-nào).
+
+1. Máy cần **Python 3.11+** (nếu chưa có, `CAI-DAT.bat` sẽ mở trang tải và chỉ cách cài).
+2. Nháy đúp **`CAI-DAT.bat`** ở thư mục gốc. Trình cài đặt tự:
+   - đăng nhập PostgreSQL bằng mật khẩu đã lưu trên máy — **chỉ hỏi mật khẩu khi không tìm được cái nào dùng được**;
+   - tìm bảng Export / Import trong mọi database (tên database, schema, bảng khác nhau cũng được);
+   - cho chọn thư mục chung (OneDrive để dùng thật, hoặc Downloads để thử) và đặt `BulkEx.html` vào đó;
+   - đặt OneDrive: `input/` + `_system/` luôn trên máy, `output/` chỉ giữ trên mây;
+   - cài lịch chạy nền mỗi 2 phút, gỡ lịch cũ của v6.
+3. Chia sẻ thư mục chung trên OneDrive cho người dùng (quyền **Can edit**).
+
+Cập nhật: chỉ cần **Pull** code mới trên máy có database. Mỗi lượt (2 phút) runner tự chép `BulkEx.html` và `Help.html` mới ra thư mục chung và đọc lại `app/labels.yaml`. Chạy lại `CAI-DAT.bat` chỉ khi đổi thư mục, đổi mật khẩu hoặc cài máy mới.
+
+---
+
+## 📋 Dùng thế nào
 
 ### Trang trông như thế nào
 
@@ -72,7 +115,7 @@ Cách so (chọn trong ô thứ hai):
 > - **any** = khớp **một** điều kiện là đủ. *HS 3002 **hoặc** đến Ấn Độ* = mọi lô 3002 đi mọi nước **cộng** mọi lô hàng gì cũng được đi Ấn Độ → rất nhiều dòng, dễ quá 15 phút và bị dừng. Trang hiện cảnh báo cam khi bạn chọn **any**.
 > - Cần "hoặc" cho một phần thôi? Dùng **+ Add group (either / or)**: ví dụ *HS 3002 **và** (đến IN **hoặc** đến VN)*.
 
-**③ Result — muốn nhận gì** (xem kỹ ở [Detail và Summary khác gì](#-detail-và-summary-khác-gì))
+**③ Result — muốn nhận gì** (xem kỹ ở [Detail và Summary khác gì](#detail-và-summary-khác-gì))
 - Tick **Detail rows** để có danh sách từng tờ khai; tick **Summary** để có bảng tổng hợp; tick cả hai được.
 - Detail: chọn cột bằng **Essentials** (bộ cột hay dùng), **All columns**, hoặc **Add a column…**. Trường nào đã dùng để lọc sẽ tự có trong file (chip có khóa).
 - File luôn có thêm 2 cột đầu **Year**, **Month** để biết dòng đó thuộc tháng nào.
@@ -106,9 +149,7 @@ Cách so (chọn trong ô thứ hai):
 | ⑤ | Request name `Thuoc 3002-3004 tu IN 2025` → **Check row count** → thấy số hợp lý → **Get the file** |
 | ⑥ | Đợi chữ xanh **ready** → **Open file** |
 
----
-
-## 📑 Detail và Summary khác gì
+### Detail và Summary khác gì
 
 |  | **Detail rows** | **Summary** |
 |---|---|---|
@@ -139,9 +180,7 @@ Ví dụ: *One row for each* = **Importer Name**, *Add up* = **Invoice Value**, 
 > Summary dùng **cùng bộ lọc và cùng tháng** với Detail. Summary hiện gộp tất cả các tháng đã chọn (không tách theo tháng).
 > Tick cả hai → một file Excel có cả sheet Detail và sheet Summary.
 
----
-
-## 📖 Bảng tra tên trường
+### Bảng tra tên trường
 
 ★ = có sẵn trong bộ cột **Essentials**. Rê chuột lên tên trường trên trang cũng thấy tên gốc.
 Một số trường chỉ có ở Export hoặc chỉ có ở Import (ví dụ thuế xuất khẩu chỉ có ở Export).
@@ -207,7 +246,9 @@ Một số trường chỉ có ở Export hoặc chỉ có ở Import (ví dụ 
 
 ---
 
-## ❓ Câu hỏi thường gặp
+## ❓ Hỏng thì làm gì
+
+### Người dùng thấy
 
 | Bạn thấy | Nghĩa là | Làm gì |
 |---|---|---|
@@ -216,51 +257,12 @@ Một số trường chỉ có ở Export hoặc chỉ có ở Import (ví dụ 
 | **couldn't run** – *took longer than 15 minutes* | Yêu cầu quá lớn | Chọn ít tháng hơn, thêm điều kiện, và kiểm tra đang để **all** chứ không phải **any** |
 | **couldn't run** – *there is no data for the chosen months* | Tháng đó chưa có dữ liệu | Chọn tháng khác |
 | Ra **0 rows** | Bộ lọc quá chặt hoặc gõ sai | Mã HS nên dùng **starts with**; tên công ty nên dùng **contains**; mã nước dùng **is** với mã 2 chữ (`IN`, `VN`, `CN`) |
-| Ra cả nước khác dù đã lọc nước | Đang nhìn nhầm cột | Import có 2 cột nước: *Shipped From Country Code* (nước gửi hàng) và *Country of Origin Code* (nước sản xuất). Xem bảng tra bên dưới |
+| Ra cả nước khác dù đã lọc nước | Đang nhìn nhầm cột | Import có 2 cột nước: *Shipped From Country Code* (nước gửi hàng) và *Country of Origin Code* (nước sản xuất). Xem [bảng tra tên trường](#bảng-tra-tên-trường) |
 | Nhận file **CSV** thay vì Excel | Kết quả trên 3 triệu dòng | CSV mở bằng Excel bình thường. Muốn Excel thì lọc hẹp lại |
 | **couldn't run** – *… rows is over the 10,000,000 limit* | Thường do chọn **Export + Import** nhưng chỉ lọc ở một tab, tab kia lấy toàn bộ | Thêm điều kiện ở tab còn lại, hoặc chỉ chọn một bảng. Cùng một công ty: Export là *Exporter Code*, Import là *Importer Code* |
 | Thấy yêu cầu của người khác | Danh sách dùng chung cả nhóm | Bấm **Only mine** |
 
----
-
-## 🛠️ Phần cho admin
-
-### Ai làm gì
-
-| Vai trò | Việc | Cần biết code? |
-|---|---|---|
-| 👩‍💼 Người dùng (Sales / MKT…) | Mở `BulkEx.html`, chọn điều kiện, bấm nút, mở file kết quả | Không |
-| 👨‍💻 Admin (người giữ máy có database) | Nháy đúp `CAI-DAT.bat` một lần, giữ máy bật | Không |
-| 🖥️ Runner (chạy nền mỗi 2 phút) | Quét bảng, đọc yêu cầu, chạy truy vấn an toàn, ghi file Excel / CSV | — |
-
-### Luồng chạy
-
-```text
-Người dùng (máy nào cũng được)          Thư mục chung (OneDrive)            Máy có database
-------------------------------          ------------------------            ---------------
-mở BulkEx.html  ── đọc ──────────────▶  _system/catalog.js   ◀── ghi ──  runner: quét mọi database,
-  chọn tháng / bộ lọc / cột                                              nhận bảng Export/Import theo bộ cột,
-  bấm "Get the file" ── ghi ─────────▶  input/<yêu cầu>.json ── đọc ──▶  dịch yêu cầu thành SQL (chỉ đọc,
-                                                                          giới hạn thời gian + số dòng)
-  Recent requests (Done / Failed) ◀──  _system/status.js    ◀── ghi ──  dựng lại mỗi lượt từ
-                                                                          _system/done + _system/failed
-  Open file ─────────────────────────▶ output/<file>.xlsx|csv ◀── ghi ──
-```
-
-### Cài đặt (một lần)
-
-1. Máy cần **Python 3.11+** (nếu chưa có, `CAI-DAT.bat` sẽ mở trang tải và chỉ cách cài).
-2. Nháy đúp **`CAI-DAT.bat`** ở thư mục gốc. Trình cài đặt tự:
-   - đăng nhập PostgreSQL bằng mật khẩu đã lưu trên máy — **chỉ hỏi mật khẩu khi không tìm được cái nào dùng được**;
-   - tìm bảng Export / Import trong mọi database (tên database, schema, bảng khác nhau cũng được);
-   - cho chọn thư mục chung (OneDrive để dùng thật, hoặc Downloads để thử) và đặt `BulkEx.html` vào đó;
-   - đặt OneDrive: `input/` + `_system/` luôn trên máy, `output/` chỉ giữ trên mây;
-   - cài lịch chạy nền mỗi 2 phút, gỡ lịch cũ của v6.
-3. Chia sẻ thư mục chung trên OneDrive cho người dùng (quyền **Can edit**).
-
-Cập nhật: chỉ cần **Pull** code mới trên máy có database. Mỗi lượt (2 phút) runner tự chép `BulkEx.html` và `Help.html` mới ra thư mục chung và đọc lại `app/labels.yaml`. Chạy lại `CAI-DAT.bat` chỉ khi đổi thư mục, đổi mật khẩu hoặc cài máy mới.
-
-### Hỏng thì làm gì
+### Admin xử lý trên máy có database
 
 | Hiện tượng | Cách xử lý |
 |---|---|
@@ -271,6 +273,10 @@ Cập nhật: chỉ cần **Pull** code mới trên máy có database. Mỗi lư
 | Yêu cầu nằm mãi ở "waiting", log ghi "Waiting for OneDrive" | Trên máy có database: chuột phải thư mục BulkEx → **Always keep on this device**; kiểm tra ổ còn chỗ và OneDrive không bị tạm dừng |
 | "The database computer is almost out of disk space" | Ổ máy có database còn dưới 5 GB trống: dọn ổ rồi gửi lại (ngưỡng `min_free_gb` trong `config/bulkex.yaml`) |
 | Cột hiện tên gốc tiếng Việt | Thêm tên tiếng Anh vào `app/labels.yaml` |
+
+---
+
+## 🛠️ Phần cho admin
 
 ### Kết quả lớn cỡ nào thì ra gì
 
@@ -304,5 +310,5 @@ app/labels.yaml        tên tiếng Anh, tên tiếng Việt (vi), nhóm, cột 
 app/datasets.yaml      cách nhận bảng Export / Import, cột số lưu dạng chữ
 config/                cấu hình riêng máy (mật khẩu, kết nối) - không lên Git
 tests/v7/              phép thử (cần PostgreSQL: đặt BULKEX_TEST_PG)
-handoff/               hồ sơ điều phối dự án
+handoff/               phòng bàn giao giữa user, claude và codex (luật, trạng thái, phiếu việc)
 ```

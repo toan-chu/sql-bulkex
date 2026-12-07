@@ -1,20 +1,11 @@
-# SQL BulkEx agent router
+# SQL BulkEx
 
-SQL BulkEx lets non-SQL staff pull customs export/import data from a PostgreSQL
-database that lives on one Windows machine in Hà Nội. Requests and results travel
-through a shared OneDrive folder; a headless runner on the Hà Nội machine builds
-safe parameterized SQL and writes the result files.
+SQL BulkEx cho nhân viên không biết SQL lấy dữ liệu tờ khai xuất nhập khẩu từ một PostgreSQL nằm trên một máy Windows ở Hà Nội. Người dùng mở `BulkEx.html`, chọn điều kiện và gửi yêu cầu qua một thư mục OneDrive dùng chung; runner chạy nền trên máy Hà Nội dựng câu SQL an toàn có tham số và ghi file kết quả về lại thư mục đó.
 
-Before doing any work:
+Trước khi làm bất cứ việc gì trong repo:
 
-1. Read `handoff/RULES.md` and `handoff/STATE.md`.
-2. Open exactly one ticket assigned to your identity in `handoff/`.
-3. Read `handoff/MAP.md` only when the work touches architecture.
-4. Follow `Nối tiếp` to at most one prior ticket when `Kế thừa` is insufficient.
+1. Đọc `handoff/RULES.md` và `handoff/STATE.md`.
+2. Mở đúng một phiếu của việc mình làm trong `handoff/`.
+3. Chỉ đọc `handoff/MAP.md` khi việc đụng tới kiến trúc.
 
-Do not recreate `handoff/todo.md`, `handoff/audit.md`, `handoff/handoff.md`,
-`log/history.md`, `log/failure.md`, or `log/sessions/`.
-Do not read `handoff/archive/` unless the Chairman names a file in it.
-Runtime evidence on Windows belongs to the executor with pasted commands; static review belongs to Claude.
-Do not change product behavior without a ticket containing a Chairman-written acceptance scenario.
-Verification command: `python -m pytest -q` (run on a copy - see RULES.md).
+Lệnh kiểm: `python -B -m pytest -q` (phép thử PostgreSQL cần biến `BULKEX_TEST_PG`, xem `handoff/RULES.md`).

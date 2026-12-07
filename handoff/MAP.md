@@ -1,8 +1,6 @@
 # SQL BulkEx v7 - kiến trúc hiện tại
 
-Nguồn sự thật: file này. Vẽ lại TRƯỚC khi đổi mã cấp kiến trúc (bản BulkEx.html/JSON sắp tới
-phải được vẽ ở đây trước). Lập ngày 2026-10-19 từ mã ở commit `41c0b91` (nhánh `master`;
-còn nhánh `v6` song song trên remote).
+Một trang mô tả hiện trạng. Người làm vẽ lại ở đây trước khi đổi mã ở tầng kiến trúc. Đối chiếu với mã ở commit `2a03cd6` (nhánh `master`; nhánh `v6` cũ vẫn còn trên remote).
 
 ## Mục đích
 
@@ -11,8 +9,7 @@ Windows ở Hà Nội. Không có server: OneDrive vừa là giao diện vừa l
 
 ## Ghi chú
 
-Phần dưới mô tả v7. Kiến trúc v6 (Excel request, 01_Pending/02_Approved/03_Output, operators.yaml) đã nghỉ,
-code nằm trong `handoff/archive/v6-retired/`.
+Kiến trúc v6 (request bằng Excel, 01_Pending/02_Approved/03_Output, operators.yaml) đã nghỉ; mã chỉ còn trong lịch sử git và nhánh `v6`. Đặc tả v6 nằm ở `handoff/archive/SPEC-bulkex-v6.md`.
 
 ## v7 (phiếu BX-02)
 
@@ -39,17 +36,20 @@ Request JSON (`bulkex-request/1`): `requester` · `name` · `action` (count|expo
 {`dataset`, `period` {months: [YYYY-MM...]}, `filter` cây nhóm {match: all|any, items: [điều kiện {field, op, values} | nhóm con]},
 `output` {rows: {columns, sort, distinct} | null, summary: {group_by, measures, top} | null}}.
 Mỗi bảng có bộ lọc + kết quả riêng; trường đã lọc luôn nằm trong `columns`.
-Bố cục repo (2026-10-19, sau khi gom file v6 vào `handoff/archive/v6-retired/`):
+
+Bố cục repo:
 
 ```text
 CAI-DAT.bat                trình cài đặt nháy đúp -> `python app\bulkex setup`
 README.md AGENTS.md LICENSE requirements.txt pytest.ini .gitignore
 app/web/BulkEx.html        trang người dùng (bản gốc; setup chép ra thư mục chung)
-app/bulkex/                config · scan · catalog · query · runner · setup · __main__ (once | scan | values | setup)
+app/web/Help.html          trang hướng dẫn tiếng Việt (bảng tra tên trường đọc từ catalog)
+app/bulkex/                config · scan · catalog · query · runner · setup · onedrive · __main__ (once | scan | values | setup)
 app/labels.yaml            tên tiếng Anh, nhóm, Essentials, default_op
 app/datasets.yaml          chữ ký nhận bảng, cột số lưu dạng chữ, ngưỡng gợi ý
 config/                    connection.yaml, .password, bulkex.yaml, values.json (riêng máy, không commit; chỉ connection.example.yaml)
 tests/v7/                  phép thử (cần BULKEX_TEST_PG)
-log/                       bulkex.log, requests.csv
+handoff/                   phòng bàn giao (RULES, STATE, MAP, phiếu, docs/, shots/, done/, archive/)
 ```
+Nhật ký nằm ở thư mục chung, không ở repo: `_system/log/bulkex.log`, `_system/log/requests.csv`.
 Lịch chạy nền: Task Scheduler "BulkEx Runner" mỗi 2 phút -> `pythonw app\bulkex once` (setup gỡ "SQL BulkEx Runner/Cleanup" của v6).
