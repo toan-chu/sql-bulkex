@@ -15,6 +15,7 @@ from bulkex.catalog import load_defs, scan_values  # noqa: E402
 from bulkex.config import CONFIG_DIR, ConfigError, load_connection, load_settings  # noqa: E402
 from bulkex.runner import Runner, log, run_with_lock, setup_logging  # noqa: E402
 from bulkex.scan import scan  # noqa: E402
+from bulkex.workspace import settle  # noqa: E402
 
 
 def main(argv=None):
@@ -28,12 +29,15 @@ def main(argv=None):
         from bulkex.setup import main as setup_main
         return setup_main()
     try:
-        settings = load_settings()
+        saved = load_settings()
+        settings = settle(saved, CONFIG_DIR)  # follows the shared folder when it was renamed or moved
         cfg = load_connection()
     except ConfigError as e:
         print(e)
         return 2
     setup_logging(settings.log_dir)
+    if settings.workspace != saved.workspace:
+        log.warning("The shared folder was renamed or moved: %s -> %s", saved.workspace, settings.workspace)
     if cmd == "once":
         n = run_with_lock(Runner(settings, cfg, CONFIG_DIR))
         print("Skipped: another pass is running." if n is None else f"Processed {n} request(s).")

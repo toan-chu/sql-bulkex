@@ -20,7 +20,7 @@ from openpyxl import load_workbook  # noqa: E402
 
 from bulkex import query as Q  # noqa: E402
 from bulkex.config import Settings, connect  # noqa: E402
-from bulkex.runner import Runner, run_with_lock  # noqa: E402
+from bulkex.runner import PassLock, Runner, run_with_lock  # noqa: E402
 from bulkex.scan import scan, table_period  # noqa: E402
 
 PG = os.environ.get("BULKEX_TEST_PG")
@@ -98,6 +98,7 @@ def runner(pg, tmp_path):
     s = Settings(workspace=tmp_path / "ws", log_dir=tmp_path / "log", databases=list(DBS))
     cfgdir = tmp_path / "config"
     cfgdir.mkdir()
+    s.workspace.mkdir()
     return Runner(s, pg, cfgdir)
 
 
@@ -327,10 +328,13 @@ def test_connection_is_read_only_with_a_time_limit(pg):
 
 def test_second_pass_waits_while_one_is_running(runner):
     runner.s.ensure_dirs()
-    (runner.s.system_dir / "runner.lock").write_text("123", encoding="utf-8")
+    other = PassLock(runner.config_dir / "runner.lock")
+    assert other.acquire()
     assert run_with_lock(runner, settle_seconds=0) is None
-    (runner.s.system_dir / "runner.lock").unlink()
+    other.release()
+    (runner.s.system_dir / "runner.lock").write_text("123", encoding="utf-8")   # left in the shared folder by an old version
     assert run_with_lock(runner, settle_seconds=0) == 0
+    assert not (runner.s.system_dir / "runner.lock").exists()
 
 
 def test_validator_converts_numbers():
@@ -374,6 +378,7 @@ def test_waiting_request_shows_until_its_file_is_gone(tmp_path):
 
 def test_logs_go_to_the_shared_folder_not_the_repo(tmp_path):
     s = Settings(workspace=tmp_path / "ws")
+    s.workspace.mkdir()
     s.ensure_dirs()
     assert s.log_dir == tmp_path / "ws" / "_system" / "log" and s.log_dir.is_dir()
 

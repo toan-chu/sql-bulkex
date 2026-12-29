@@ -3,7 +3,7 @@
 1. Connect to PostgreSQL - reuses a saved password; asks (hidden) only when none works.
 2. Find the Export / Import tables in every database.
 3. Pick the shared folder (OneDrive, or any folder for testing) and put BulkEx.html, input/, output/ there.
-4. Fill the page's field list and suggestion lists.
+4. Fill the page's field list and suggestion lists. Waiting requests are left to the background job.
 5. Register the background job in Windows Task Scheduler (every 2 minutes).
 """
 from __future__ import annotations
@@ -21,9 +21,10 @@ import yaml
 from .onedrive import keep_workspace
 from .runner import PAGES
 from .catalog import load_defs, scan_values
-from .config import APP_DIR, CONFIG_DIR, ROOT_DIR, Settings, connect, load_yaml
-from .runner import Runner, setup_logging
+from .config import APP_DIR, CONFIG_DIR, ROOT_DIR, Settings, WorkspaceMissing, connect, load_yaml, update_config
+from .runner import Runner, setup_logging, with_pass_lock
 from .scan import scan
+from .workspace import PROBLEM_FILE, folder_id, history, locate, mark, new_id, sync_roots
 
 TASK_NAME = "BulkEx Runner"
 OLD_TASKS = ("SQL BulkEx Runner", "SQL BulkEx Cleanup")
@@ -138,43 +139,33 @@ def show_scan(cfg, app_dir: Path):
 
 
 # ---------------------------------------------------------------- 3. shared folder
-def sync_roots():
-    """OneDrive / SharePoint folders synced on this computer (Windows registry + environment)."""
-    roots, seen = [], set()
+def current_workspace(config_dir: Path, roots=None):
+    """(the shared folder in use, or None; other folders that could be it). Tells the admin when it has moved."""
+    saved = load_yaml(config_dir / "bulkex.yaml")
+    if not saved.get("workspace"):
+        return None, []
+    old = Path(saved["workspace"])
     try:
-        import winreg
-        base = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\SyncEngines\Providers\OneDrive")
-        i = 0
-        while True:
-            try:
-                sub = winreg.OpenKey(base, winreg.EnumKey(base, i))
-            except OSError:
-                break
-            i += 1
-            try:
-                mount, _ = winreg.QueryValueEx(sub, "MountPoint")
-                if mount and mount not in seen and Path(mount).exists():
-                    seen.add(mount)
-                    roots.append(Path(mount))
-            except OSError:
-                continue
-    except (ImportError, OSError):
-        pass
-    for env in ("OneDriveCommercial", "OneDrive"):
-        p = os.environ.get(env)
-        if p and p not in seen and Path(p).exists():
-            seen.add(p)
-            roots.append(Path(p))
-    return roots
+        path = locate(old, saved.get("workspace_id"), roots)
+    except WorkspaceMissing as e:
+        say(f"\n   Thư mục chung đang dùng không còn ở chỗ cũ: {old}")
+        return None, e.candidates
+    if path != old:
+        say("\n   Thư mục chung đã bị đổi tên hoặc chuyển chỗ. Đã tự tìm thấy chỗ mới:")
+        say(f"   cũ : {old}")
+        say(f"   mới: {path}")
+    return path, []
 
 
-def pick_workspace(current, input_func=input, roots=None, downloads=None):
+def pick_workspace(current, input_func=input, roots=None, downloads=None, candidates=()):
     say("\n[3/5] Chọn thư mục chung (nơi người dùng mở BulkEx.html và nhận file kết quả)")
     roots = sync_roots() if roots is None else roots
     downloads = Path(downloads or Path.home() / "Downloads")
     options = []
     if current:
         options.append((Path(current), "đang dùng"))
+    for p in sorted(candidates, key=history, reverse=True):
+        options.append((p, f"thư mục BulkEx có sẵn, {history(p)} yêu cầu đã làm"))
     for r in roots:
         options.append((r / FOLDER_NAME, "OneDrive / SharePoint - dùng thật"))
     options.append((downloads / FOLDER_NAME, "Downloads - để thử trên máy này"))
@@ -210,14 +201,15 @@ def make_workspace(ws: Path, app_dir: Path):
 
 
 def save_settings(config_dir: Path, ws: Path):
-    path = config_dir / "bulkex.yaml"
-    data = load_yaml(path)
-    data["workspace"] = str(ws)
+    ws_id = folder_id(ws) or new_id()
+    mark(ws, ws_id)
+    data = load_yaml(config_dir / "bulkex.yaml")
+    data.update(workspace=str(ws), workspace_id=ws_id)
     data.setdefault("max_rows", 3_000_000)       # more Detail rows than this -> CSV files instead of Excel
     data.setdefault("csv_max_rows", 10_000_000)  # more than this -> refused
     data.setdefault("query_timeout_minutes", 15)
-    path.write_text("# Written by BulkEx setup. Edit the limits if needed.\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
-                    encoding="utf-8")
+    update_config(config_dir, **data)
+    (config_dir / PROBLEM_FILE).unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- 5. background job
@@ -255,12 +247,13 @@ def install_task(root_dir: Path, run=subprocess.run, windows=None):
 
 # ---------------------------------------------------------------- main
 def main(input_func=input, getpass_func=getpass.getpass, config_dir=CONFIG_DIR, app_dir=APP_DIR, root_dir=ROOT_DIR,
-         roots=None, downloads=None, run=subprocess.run):
+         roots=None, downloads=None, run=subprocess.run, open_folder=getattr(os, "startfile", None)):
     say("=== Cài đặt BulkEx ===")
     config_dir, app_dir = Path(config_dir), Path(app_dir)
     cfg = setup_connection(config_dir, input_func, getpass_func)
     found, defs = show_scan(cfg, app_dir)
-    ws = pick_workspace(load_yaml(config_dir / "bulkex.yaml").get("workspace"), input_func, roots, downloads)
+    current, candidates = current_workspace(config_dir, roots)
+    ws = pick_workspace(current, input_func, roots, downloads, candidates)
     make_workspace(ws, app_dir)
     save_settings(config_dir, ws)
     say("\n[4/5] Chuẩn bị danh sách trường và gợi ý cho trang (có thể mất 1-2 phút)")
@@ -268,17 +261,24 @@ def main(input_func=input, getpass_func=getpass.getpass, config_dir=CONFIG_DIR, 
     import json
     (config_dir / "values.json").write_text(json.dumps(values, ensure_ascii=False, indent=1), encoding="utf-8")
     settings = Settings(workspace=ws, app_dir=app_dir)
+    settings.ensure_dirs()
     setup_logging(settings.log_dir)
-    Runner(settings, cfg, config_dir).run_once()
-    say("   OK  Trang đã có danh sách trường và các tháng có dữ liệu.")
+    runner = Runner(settings, cfg, config_dir)
+    if with_pass_lock(runner, lambda: runner.prepare_page() or True):
+        say("   OK  Trang đã có danh sách trường và các tháng có dữ liệu.")
+    else:
+        say("   OK  Lịch chạy nền đang làm một yêu cầu; làm xong nó sẽ tự cập nhật trang.")
+    waiting = len(runner.pending(settle_seconds=0))
+    if waiting:
+        say(f"   {waiting} yêu cầu đang chờ: lịch chạy nền sẽ tự làm sau khi cài xong, cửa sổ này không phải chờ.")
     install_task(Path(root_dir), run)
     say("\n=== Xong ===")
     say(f"Thư mục chung: {ws}")
     say("Người dùng mở BulkEx.html trong thư mục đó bằng Chrome hoặc Edge.")
     say("Nếu là thư mục OneDrive: chia sẻ (Share) thư mục SQL-BulkEx cho người cần dùng.")
-    if os.name == "nt":
+    if open_folder:
         try:
-            os.startfile(str(ws))  # noqa: S606 - open the folder for the admin
+            open_folder(str(ws))  # show the folder to the admin
         except OSError:
             pass
     return 0

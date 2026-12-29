@@ -30,12 +30,11 @@ from .scan import field_types, scan
 
 log = logging.getLogger("bulkex")
 STATUS_KEEP = 300  # newest finished requests shown on the page
-LOCK_STALE_SECONDS = 3 * 3600
 PAGES = ("BulkEx.html", "Help.html")  # copied from app/web to the shared folder whenever the repo has a newer version
 
 
 def setup_logging(log_dir: Path):
-    log_dir.mkdir(parents=True, exist_ok=True)
+    log_dir.mkdir(exist_ok=True)
     if not any(isinstance(h, logging.FileHandler) and Path(h.baseFilename) == (log_dir / "bulkex.log").resolve()
                for h in log.handlers):
         fh = logging.FileHandler(log_dir / "bulkex.log", encoding="utf-8")
@@ -450,6 +449,13 @@ class Runner:
             except OSError as e:  # a cloud-only or locked copy: try again next pass
                 log.warning("Could not update %s: %s", name, e)
 
+    def prepare_page(self):
+        """What setup needs: the page and its field list are ready. Requests are left to the background job."""
+        self.s.ensure_dirs()
+        self.sync_pages()
+        self.refresh_catalog()
+        Status(self.s.system_dir).save()
+
     def run_once(self, settle_seconds=3):
         self.s.ensure_dirs()
         self.sync_pages()
@@ -552,18 +558,57 @@ class Runner:
                         rec.get("rows"), ";".join(rec.get("files") or []), rec.get("message"), rec.get("description")])
 
 
+class PassLock:
+    """One pass at a time. The operating system holds the lock, so it is freed even when the pass is killed.
+
+    The file is in config/ on this computer: a lock file in the shared folder outlived killed passes and got synced around.
+    """
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self.file = None
+
+    def acquire(self) -> bool:
+        f = open(self.path, "a+")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            f.close()
+            return False
+        self.file = f
+        return True
+
+    def release(self):
+        if self.file:
+            if os.name == "nt":
+                import msvcrt
+                self.file.seek(0)
+                msvcrt.locking(self.file.fileno(), msvcrt.LK_UNLCK, 1)
+            self.file.close()
+            self.file = None
+
+
+def with_pass_lock(runner: Runner, work):
+    """Run `work` unless another pass is running (then None)."""
+    lock = PassLock(runner.config_dir / "runner.lock")
+    if not lock.acquire():
+        return None
+    try:
+        (runner.s.system_dir / "runner.lock").unlink(missing_ok=True)  # left by versions before 7.2
+        return work()
+    finally:
+        lock.release()
+
+
 def run_with_lock(runner: Runner, settle_seconds=3):
     """Only one pass at a time, even if Task Scheduler starts another while a big request is running."""
-    runner.s.ensure_dirs()
-    lock = runner.s.system_dir / "runner.lock"
-    if lock.exists() and time.time() - lock.stat().st_mtime < LOCK_STALE_SECONDS:
+    n = with_pass_lock(runner, lambda: runner.run_once(settle_seconds))
+    if n is None:
         log.info("Another pass is running; skipped")
-        return None
-    lock.write_text(f"{os.getpid()} {dt.datetime.now().isoformat(timespec='seconds')}", encoding="utf-8")
-    try:
-        return runner.run_once(settle_seconds)
-    finally:
-        try:
-            lock.unlink()
-        except OSError:
-            pass
+    return n

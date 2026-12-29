@@ -1,10 +1,10 @@
-# SQL BulkEx v7
+# SQL BulkEx v7.2
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-336791.svg?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D6.svg?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
-[![Tests](https://img.shields.io/badge/tests-45%20passed-brightgreen.svg)](tests/v7)
+[![Tests](https://img.shields.io/badge/tests-57%20passed-brightgreen.svg)](tests/v7)
 
 > **Lấy dữ liệu tờ khai xuất nhập khẩu bằng một trang web, không cần biết SQL.**
 > Mở `BulkEx.html` → chọn tháng, điều kiện, cột → bấm **Get the file** → vài phút sau có file Excel trong thư mục chung.
@@ -54,7 +54,9 @@ Phần này cho admin, làm một lần trên máy có database. Người dùng 
    - cài lịch chạy nền mỗi 2 phút, gỡ lịch cũ của v6.
 3. Chia sẻ thư mục chung trên OneDrive cho người dùng (quyền **Can edit**).
 
-Cập nhật: chỉ cần **Pull** code mới trên máy có database. Mỗi lượt (2 phút) runner tự chép `BulkEx.html` và `Help.html` mới ra thư mục chung và đọc lại `app/labels.yaml`. Chạy lại `CAI-DAT.bat` chỉ khi đổi thư mục, đổi mật khẩu hoặc cài máy mới.
+Cập nhật: chỉ cần **Pull** code mới trên máy có database. Mỗi lượt (2 phút) runner tự chép `BulkEx.html` và `Help.html` mới ra thư mục chung và đọc lại `app/labels.yaml`. Chạy lại `CAI-DAT.bat` chỉ khi đổi mật khẩu, cài máy mới hoặc có sự cố; chạy lại bao nhiêu lần cũng được.
+
+Đổi tên hoặc chuyển chỗ thư mục chung trên SharePoint thì **không phải làm gì**: runner nhận ra thư mục nhờ một file dấu trong `_system` và tự sửa đường dẫn, miễn là chỗ mới vẫn nằm trong phần OneDrive đang đồng bộ về máy. Đừng xoá file `_system/bulkex-….id`.
 
 ---
 
@@ -267,7 +269,9 @@ Một số trường chỉ có ở Export hoặc chỉ có ở Import (ví dụ 
 | Hiện tượng | Cách xử lý |
 |---|---|
 | Trang báo không có danh sách trường | Runner chưa chạy lần nào: chạy lại `CAI-DAT.bat` |
-| Yêu cầu nằm mãi ở "sent, waiting" | Máy có database đang tắt / ngủ, hoặc OneDrive chưa đồng bộ |
+| Yêu cầu nằm mãi ở "sent, waiting" | Máy có database đang tắt / ngủ, hoặc OneDrive chưa đồng bộ. Máy vẫn bật thì xem `config/PROBLEM.txt` trong thư mục cài: có file này nghĩa là runner không tìm thấy thư mục chung, lý do ghi bên trong |
+| Người dùng báo trang không ghi được sau khi đổi tên thư mục chung | Trình duyệt còn nhớ chỗ cũ: mở `BulkEx.html` ở chỗ mới, bấm **Choose BulkEx folder** chọn lại một lần |
+| Trên SharePoint có thêm thư mục BulkEx trống | Bản trước 7.2 tạo ra khi thư mục chung bị đổi tên. Kiểm tra `input`, `output`, `_system/done` trống rồi xoá |
 | "The database can't be reached" | PostgreSQL chưa chạy; yêu cầu sẽ tự chạy lại khi database lên |
 | Thiếu tháng mới | Bảng tháng đó chưa có, hoặc tên bảng không có năm-tháng (xem `_system/tables.json`) |
 | Yêu cầu nằm mãi ở "waiting", log ghi "Waiting for OneDrive" | Trên máy có database: chuột phải thư mục BulkEx → **Always keep on this device**; kiểm tra ổ còn chỗ và OneDrive không bị tạm dừng |
@@ -305,7 +309,7 @@ Tên trên trang lấy từ `app/labels.yaml`: `en` là tên tiếng Anh (viết
 CAI-DAT.bat            trình cài đặt (nháy đúp)
 app/web/BulkEx.html    trang người dùng (bản gốc; runner tự chép ra thư mục chung)
 app/web/Help.html      trang hướng dẫn tiếng Việt (bảng tra tên trường đọc từ catalog)
-app/bulkex/            runner: scan, catalog, query, runner, setup, onedrive
+app/bulkex/            runner: scan, catalog, query, runner, setup, onedrive, workspace (tìm lại thư mục chung)
 app/labels.yaml        tên tiếng Anh, tên tiếng Việt (vi), nhóm, cột Essentials, cách so sánh mặc định
 app/datasets.yaml      cách nhận bảng Export / Import, cột số lưu dạng chữ
 config/                cấu hình riêng máy (mật khẩu, kết nối) - không lên Git

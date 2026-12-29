@@ -1,4 +1,4 @@
-# Thiết kế SQL BulkEx v7
+# Thiết kế SQL BulkEx v7.2
 
 ## Mục tiêu và phạm vi
 Người không biết SQL tự lấy dữ liệu tờ khai xuất nhập khẩu từ PostgreSQL nằm trên một máy Windows ở Hà Nội. Không có server: thư mục OneDrive dùng chung vừa là giao diện vừa là đường vận chuyển.
@@ -15,6 +15,7 @@ Ngoài phạm vi: mở database ra internet, phân quyền theo từng người,
 | Danh mục | `catalog.py`, `app/labels.yaml` | danh sách trường, tên Anh / Việt, giá trị gợi ý |
 | Dựng SQL | `query.py` | kiểm yêu cầu theo danh mục rồi dựng SQL có tham số |
 | OneDrive | `onedrive.py` | ghim `input/` và `_system/` trên máy, `output/` chỉ giữ trên mây |
+| Thư mục chung | `workspace.py` | nhận ra thư mục chung sau khi bị đổi tên hoặc chuyển chỗ, sửa lại cấu hình |
 | Trình cài đặt | `CAI-DAT.bat`, `setup.py` | đăng nhập, quét, chọn thư mục chung, cài lịch chạy nền |
 
 ## Luồng dữ liệu
@@ -41,7 +42,16 @@ Trang đọc hai file `.js` bằng thẻ `<script>` nên chạy được khi m�
 
 **Danh mục** (`_system/catalog.js`, `schema: bulkex-catalog/1`): không chứa tên database, schema hay bảng.
 
-**Cấu hình riêng máy** (`config/`): `connection.yaml`, `.password`, `bulkex.yaml` (thư mục chung và các ngưỡng), `values.json`.
+**Cấu hình riêng máy** (`config/`): `connection.yaml`, `.password`, `bulkex.yaml` (thư mục chung, mã nhận dạng `workspace_id` và các ngưỡng), `values.json`, `runner.lock` (khoá một lượt chạy, hệ điều hành tự nhả khi tiến trình chết), `PROBLEM.txt` (chỉ có khi không tìm thấy thư mục chung).
+
+**Dấu của thư mục chung**: `_system/bulkex-<mã 12 ký tự>.id`. Đầu mỗi lượt, runner kiểm thư mục đang lưu có đúng dấu không:
+1. Đúng thì chạy.
+2. Mất thì tìm dấu trong mọi thư mục OneDrive đồng bộ về máy; thấy đúng một thì sửa `bulkex.yaml` rồi chạy tiếp, ghi vào log.
+3. Không thấy, hoặc thấy nhiều bản cùng dấu, thì ghi `PROBLEM.txt`, dừng lượt đó và thử lại sau 2 phút.
+
+Cấu hình của bản cũ chưa có mã: thư mục đang lưu đã từng trả yêu cầu thì giữ; còn trống hoặc mất thì lấy thư mục duy nhất có lịch sử yêu cầu. Runner không bao giờ tạo thư mục chung; chỉ trình cài đặt được tạo.
+
+**Trình cài đặt** không chạy yêu cầu đang chờ, chỉ chuẩn bị trang rồi để lịch chạy nền làm.
 
 **Nhật ký**: `_system/log/bulkex.log` và `_system/log/requests.csv` trong thư mục chung.
 
@@ -51,4 +61,5 @@ Kết nối chỉ đọc; mỗi câu SQL dừng sau 15 phút; trên 3 triệu d�
 ## Phép thử nghiệm thu
 - Lọc theo mã HS, công ty, nước rồi nhận đúng các dòng đó trong `output/`: `tests/v7/test_runner_pg.py`.
 - Cài đặt trọn vòng, chỉ hỏi mật khẩu khi không có cái nào dùng được: `tests/v7/test_setup.py`.
+- Thư mục chung bị đổi tên, chuyển chỗ, mất, có hai bản; khoá nhả khi tiến trình bị tắt: `tests/v7/test_workspace.py`.
 - Trên máy Hà Nội: gửi một yêu cầu từ trang, trong khoảng 5 phút thấy chữ xanh **ready** và mở được file.

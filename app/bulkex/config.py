@@ -3,7 +3,7 @@
 Machine-specific files live in <repo>/config/ and are never committed:
   connection.yaml   host / port / user / maintenance_db (password may be left empty)
   .password         the database password, one line (read with utf-8-sig: PowerShell may add a BOM)
-  bulkex.yaml       workspace folder + limits, written by setup
+  bulkex.yaml       workspace folder (+ its id, see workspace.py) + limits, written by setup
 Logs go to <workspace>/_system/log (bulkex.log, requests.csv), so the repo never grows.
 """
 from __future__ import annotations
@@ -23,6 +23,14 @@ class ConfigError(Exception):
     """A setup problem the admin has to fix (missing file, wrong password...)."""
 
 
+class WorkspaceMissing(ConfigError):
+    """The shared folder is not where it was. It is never re-created: that would sync an empty copy to everyone."""
+
+    def __init__(self, message, candidates=()):
+        super().__init__(message)
+        self.candidates = list(candidates)
+
+
 def load_yaml(path, default=None):
     path = Path(path)
     if not path.exists():
@@ -30,6 +38,16 @@ def load_yaml(path, default=None):
     with open(path, encoding="utf-8-sig") as f:
         data = yaml.safe_load(f)
     return data if data is not None else ({} if default is None else default)
+
+
+def update_config(config_dir, **values):
+    """Change some keys of bulkex.yaml, keep the rest."""
+    path = Path(config_dir) / "bulkex.yaml"
+    data = {**load_yaml(path), **values}
+    tmp = path.with_suffix(".yaml.tmp")
+    tmp.write_text("# Written by BulkEx setup. Edit the limits if needed.\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
+                   encoding="utf-8")
+    tmp.replace(path)
 
 
 @dataclass
@@ -43,6 +61,7 @@ class Settings:
     databases: list = field(default_factory=list)  # empty = scan every database the user can open
     log_dir: Path | None = None  # default: <workspace>/_system/log - logs live in the shared folder, never in the repo
     app_dir: Path = APP_DIR
+    workspace_id: str | None = None  # the mark in the shared folder, to find it again after a rename
 
     def __post_init__(self):
         self.workspace = Path(self.workspace)
@@ -61,9 +80,11 @@ class Settings:
         return self.workspace / "_system"
 
     def ensure_dirs(self):
+        if not self.workspace.is_dir():
+            raise WorkspaceMissing(f"The shared folder {self.workspace} does not exist.")
         for d in (self.input_dir, self.output_dir, self.system_dir, self.system_dir / "done",
                   self.system_dir / "failed", self.system_dir / "tmp", self.log_dir):
-            d.mkdir(parents=True, exist_ok=True)
+            d.mkdir(exist_ok=True)  # no parents=True: it would re-create a renamed shared folder
 
 
 def load_settings(config_dir=None) -> Settings:
@@ -80,6 +101,7 @@ def load_settings(config_dir=None) -> Settings:
         min_free_gb=float(data.get("min_free_gb", 5)),
         databases=list(data.get("databases") or []),
         log_dir=data.get("log_dir") or None,
+        workspace_id=data.get("workspace_id") or None,
     )
 
 

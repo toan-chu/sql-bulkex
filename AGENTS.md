@@ -52,6 +52,7 @@
 - `config/` là cấu hình riêng từng máy (thay cho `.env`), không commit gì trong đó trừ `config/connection.example.yaml`.
 - Runner chạy trên máy ở Hà Nội; Task Scheduler, `CAI-DAT.bat` và OneDrive chỉ kết luận được trên máy Windows thật.
 - `output/` chỉ giữ trên mây, `input/` và `_system/` luôn giữ trên máy. Không ghim cả thư mục chung: đã từng làm đầy ổ máy Hà Nội.
+- Runner không được tạo thư mục chung, không dùng `mkdir(parents=True)` bên trong nó: đường dẫn cũ mà bị tạo lại thì OneDrive đẩy một bản trống lên cho mọi người.
 - `app/web/BulkEx.html` là bản gốc; bản trong thư mục chung do runner chép ra, sửa ở đó sẽ bị ghi đè.
 - Đổi tên trường trong `app/labels.yaml` thì sửa luôn bảng tra trong `README.md`.
 
