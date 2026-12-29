@@ -1,4 +1,4 @@
-# 📊 SQL BulkEx v7
+# SQL BulkEx v7
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -21,7 +21,7 @@
 |---|---|---|
 | 👩‍💼 Người dùng (Sales / MKT…) | Mở `BulkEx.html`, chọn điều kiện, bấm nút, mở file kết quả | Không |
 | 👨‍💻 Admin (người giữ máy có database) | Nháy đúp `CAI-DAT.bat` một lần, giữ máy bật | Không |
-| 🖥️ Runner (chạy nền mỗi 2 phút) | Quét bảng, đọc yêu cầu, chạy truy vấn an toàn, ghi file Excel / CSV | — |
+| 🖥️ Runner (chạy nền mỗi 2 phút) | Quét bảng, đọc yêu cầu, chạy truy vấn an toàn, ghi file Excel / CSV | Không |
 
 ---
 
@@ -310,5 +310,5 @@ app/labels.yaml        tên tiếng Anh, tên tiếng Việt (vi), nhóm, cột 
 app/datasets.yaml      cách nhận bảng Export / Import, cột số lưu dạng chữ
 config/                cấu hình riêng máy (mật khẩu, kết nối) - không lên Git
 tests/v7/              phép thử (cần PostgreSQL: đặt BULKEX_TEST_PG)
-handoff/               phòng bàn giao giữa user, claude và codex (luật, trạng thái, phiếu việc)
+docs/                  thiết kế, quyết định, phần việc và tiến độ (cho người sửa code)
 ```

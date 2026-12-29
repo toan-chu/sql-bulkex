@@ -7,5 +7,6 @@ exports/
 .pytest_cache/
 .agents/
 .codex/
-handoff/docs/*.docx
-handoff/shots/*.gif
+.venv/
+.ruff_cache/
+docs/shots/*.gif

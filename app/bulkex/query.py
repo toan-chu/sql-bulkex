@@ -1,6 +1,6 @@
 """Turn one part of a BulkEx request into safe PostgreSQL.
 
-Safety rules (handoff/RULES.md):
+Safety rules (AGENTS.md):
 - field names must exist in the scanned tables, operators must be known -> otherwise the request is refused;
 - table and column names go in with sql.Identifier, every user value goes in as a query parameter;
 - type names used in casts come from a fixed list, never from the request.

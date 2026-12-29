@@ -3,7 +3,7 @@ Mạch: BX - SQL BulkEx
 Nối tiếp: BX-01
 Người làm: claude
 Người soát: codex
-Trạng thái: đang-làm
+Trạng thái: đóng
 Vòng: 1/2
 
 ## ĐỀ BÀI
@@ -167,3 +167,7 @@ Failure: không có (mở phiếu, gộp BX-02 cài đặt + quét và BX-03 HTM
 Báo lỗi giả: không
 Lessons: không có.
 -- claude - 2026-10-19 10:55 UTC+7
+
+## Soát (theo PROJECT.md)
+ĐẠT ngày 2026-12-29: log trên máy có database cho thấy nhân viên gửi yêu cầu và nhận file đều đặn từ 2026-10 tới 2026-12-25. Hai câu còn treo với người dùng chuyển sang `docs/progress.md`. Nội dung phía trên giữ nguyên như lúc ghi, đường dẫn `handoff/` trong đó là đường dẫn cũ.
+-- claude

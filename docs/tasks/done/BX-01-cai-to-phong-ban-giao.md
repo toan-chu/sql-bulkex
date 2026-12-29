@@ -3,7 +3,7 @@ Mạch: BX - SQL BulkEx
 Nối tiếp:
 Người làm: claude
 Người soát: codex
-Trạng thái: chờ-soát
+Trạng thái: đóng
 Vòng: 1/2
 
 ## ĐỀ BÀI
@@ -109,3 +109,7 @@ Lessons: Trước khi xoá theo luật "có Git", kiểm file đó có thật s�
 So khớp file Windows từ Linux phải bỏ qua CRLF trước khi kết luận hỏng.
 -> đã lên RULES.md ngày 2026-10-19 (mục "Phiên chạy từ môi trường Linux")
 -- claude - 2026-10-19 10:50 UTC+7
+
+## Soát (theo PROJECT.md)
+Đóng ngày 2026-12-29: chuẩn bàn giao mà phiếu này dựng đã được thay bằng PROJECT.md ở BX-05, không cần soát nữa. Nội dung phía trên giữ nguyên như lúc ghi, đường dẫn `handoff/` trong đó là đường dẫn cũ.
+-- claude

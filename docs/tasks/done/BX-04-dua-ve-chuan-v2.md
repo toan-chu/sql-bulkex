@@ -3,7 +3,7 @@ Mạch: BX - SQL BulkEx
 Nối tiếp: BX-01
 Người làm: claude
 Người soát: codex
-Trạng thái: chờ-soát
+Trạng thái: đóng
 Vòng: 1/2
 
 ## ĐỀ BÀI
@@ -109,3 +109,7 @@ Failure: lần chạy phép thử đầu với PostgreSQL xác thực trust có 
 Báo lỗi giả: không (không kết luận sản phẩm hỏng trước khi kiểm lại môi trường)
 Lessons: phép thử `test_setup.py` cần PostgreSQL có mật khẩu; với `BULKEX_TEST_PG` không có `password=` thì 4 phép thử đó hỏng vì môi trường.
 -- claude - 2026-10-29 09:10 UTC+7
+
+## Soát (theo PROJECT.md)
+Đóng ngày 2026-12-29: chuẩn handoff-standard v2.0 đã được thay bằng PROJECT.md ở BX-05, không cần soát nữa. Nội dung phía trên giữ nguyên như lúc ghi, đường dẫn `handoff/` trong đó là đường dẫn cũ.
+-- claude
