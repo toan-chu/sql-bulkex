@@ -42,4 +42,4 @@ sau:   1 failed, 44 passed
 Phép thử hỏng là `test_full_setup_into_a_test_folder`, hỏng sẵn từ trước: bản giả lập lệnh hệ thống trả về rỗng nên chỉ qua được trên Linux. Sửa ở BX-06.
 
 ## Soát
-CHƯA ĐO ĐƯỢC: CI chưa chạy trên GitHub vì nhánh chưa được push.
+ĐẠT ngày 2026-12-29: CI trên GitHub xanh cả hai phần (Linux có PostgreSQL: 57 đạt; Windows không có PostgreSQL: 10 đạt, 47 bỏ qua). Người dùng cho đẩy thẳng lên nhánh chính.
