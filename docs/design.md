@@ -55,6 +55,22 @@ Cấu hình của bản cũ chưa có mã: thư mục đang lưu đã từng tr�
 
 **Nhật ký**: `_system/log/bulkex.log` và `_system/log/requests.csv` trong thư mục chung.
 
+## Mở trang trên cổng web nội bộ
+Hướng đã chốt ngày 2026-12-29: người dùng mở trang ngay trên cổng web thay vì mở `BulkEx.html` trong thư mục. Runner và cấu trúc thư mục chung giữ nguyên; phần trên web do repo của cổng làm. Trang web chỉ cần bốn việc với thư mục chung:
+
+| Việc | File | Cần biết |
+|---|---|---|
+| Đọc danh mục | `_system/catalog.js` | nội dung là `window.BULKEX_CATALOG = {…};` sau một dòng chú thích: cắt lấy phần `{…}` rồi đọc như JSON, không chạy như mã |
+| Đọc trạng thái | `_system/status.js` | tương tự, biến `BULKEX_STATUS`. File chỉ ghi lại khi có thay đổi, nên `updated_at` cũ không có nghĩa là runner đã dừng |
+| Gửi yêu cầu | `input/<id>.json` | theo `bulkex-request/1` ở trên, tên file trùng `id`. Bắt buộc có `requester` và `name`. `id` theo mẫu `YYYYMMDD-HHMMSS-<người>-<tên>`, chỉ chữ không dấu, số và gạch ngang |
+| Mở kết quả | `output/<file>` | tên file nằm trong `files` của từng yêu cầu ở trạng thái `done` |
+
+- Cổng chọn thư mục chung ở trang cấu hình của nó. Nên lưu mã thư mục (item ID) của SharePoint thay vì đường dẫn, vì thư mục đã từng bị đổi tên. Thư mục đúng là thư mục có `_system/bulkex-….id` (có sau khi runner 7.2 chạy lượt đầu).
+- Runner không đọc cấu hình của cổng: nó tự tìm thư mục theo dấu. Hai bên phải trỏ cùng một thư mục.
+- Người dùng cần quyền ghi vào `input/` và quyền đọc phần còn lại.
+- Trạng thái "đã gửi, đang chờ" là do trang tự nhớ; runner chỉ ghi `running`, `waiting`, `done`, `failed`.
+- `BulkEx.html` trong thư mục vẫn chạy được, dùng làm bản dự phòng khi chuyển.
+
 ## Giới hạn an toàn
 Kết nối chỉ đọc; mỗi câu SQL dừng sau 15 phút; trên 3 triệu dòng ra CSV, trên 10 triệu dòng thì từ chối; ổ còn dưới 5 GB thì không xuất file.
 
